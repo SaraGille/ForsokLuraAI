@@ -58,6 +58,34 @@ BANK = (
         "https://science.nasa.gov/venus/facts/",
     ),
     Entry(
+        "neptune",
+        "substitution",
+        Triple(
+            (
+                "Neptunus ligger längre från solen än Uranus.",
+                "Neptunus upptäcktes efter Uranus.",
+                "Triton är en måne som kretsar kring Uranus.",
+            ),
+            2,
+        ),
+        "Triton kretsar kring Neptunus.",
+        "https://science.nasa.gov/neptune/facts/",
+    ),
+    Entry(
+        "uranus",
+        "number",
+        Triple(
+            (
+                "Uranus roterar nästan liggande på sidan.",
+                "Uranus har ringar.",
+                "Uranus tar mindre än 50 jordår på sig att kretsa runt solen.",
+            ),
+            2,
+        ),
+        "Ett år på Uranus motsvarar ungefär 84 jordår.",
+        "https://science.nasa.gov/uranus/facts/",
+    ),
+    Entry(
         "mars",
         "number",
         Triple(

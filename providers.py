@@ -16,6 +16,8 @@ ENDPOINTS = {
 }
 PROMPT_VERSION = "1"
 MAX_OUTPUT = 550
+JEV_MODEL = "~typesafe/jev-latest"
+JEV_URL = "https://openrouter.ai/api/alpha/decisions"
 
 
 class ProviderError(ValueError):
@@ -59,9 +61,6 @@ def chat(
     reasoning: bool = False,
 ) -> tuple[dict, dict]:
     name, url = ENDPOINTS[provider]
-    key = credential(name)
-    if not key:
-        raise ProviderError(f"{name} saknas.")
     if not model.strip():
         raise ProviderError("Ange exakt modell-ID.")
     if model.endswith(":online") or model.startswith("@") or model == "openrouter/auto":
@@ -91,7 +90,48 @@ def chat(
         payload["provider"] = {"require_parameters": True}
         if reasoning:
             payload["reasoning"] = {"effort": "low", "exclude": True}
-    encoded = json.dumps(payload).encode()
+
+    def parse(raw):
+        return json.loads(raw["choices"][0]["message"]["content"])
+
+    return request_json(provider, name, url, payload, budget, parse, reasoning)
+
+
+def jev_choice(
+    state: dict, instruction: str, criteria: dict[str, str], budget: Budget
+) -> tuple[dict, dict]:
+    payload = {
+        "model": JEV_MODEL,
+        "state": state,
+        "questions": {
+            "selection": {
+                "type": "choice",
+                "instructions": instruction,
+                "criteria": criteria,
+            }
+        },
+    }
+
+    def parse(raw):
+        answer = raw["answers"]["selection"]
+        if answer["type"] != "choice" or answer["choice"] not in criteria:
+            raise ValueError
+        probabilities = answer["probabilities"]
+        if set(probabilities) != set(criteria) or any(
+            type(p) not in (int, float) or not 0 <= p <= 1
+            for p in probabilities.values()
+        ):
+            raise ValueError
+        return answer
+
+    return request_json("JEV", "OPENROUTER_API_KEY", JEV_URL, payload, budget, parse)
+
+
+def request_json(provider, name, url, payload, budget, parse, reasoning=False):
+    key = credential(name)
+    if not key:
+        raise ProviderError(f"{name} saknas.")
+    encoded = json.dumps(payload, ensure_ascii=False).encode()
     if len(encoded) > 16000:
         raise ProviderError("API-underlaget är för stort.")
     start = time.monotonic()
@@ -105,17 +145,24 @@ def chat(
         try:
             with build_opener(NoRedirect()).open(request, timeout=15) as response:
                 raw = json.loads(response.read(256 * 1024))
-            parsed = json.loads(raw["choices"][0]["message"]["content"])
+            parsed = parse(raw)
             if not isinstance(parsed, dict):
                 raise TypeError
             usage = raw.get("usage") or {}
             metadata = {
                 "provider": provider,
-                "model": model,
+                "model": payload["model"],
                 "resolved_model": raw.get("model"),
                 "reasoning_effort": "low" if reasoning else None,
                 "ms": round(1000 * (time.monotonic() - start)),
-                "tokens": usage.get("total_tokens"),
+                "tokens": usage.get(
+                    "total_tokens",
+                    (
+                        usage["input_tokens"] + usage["output_tokens"]
+                        if "input_tokens" in usage and "output_tokens" in usage
+                        else None
+                    ),
+                ),
                 "cost_usd": usage.get("cost"),
             }
             return parsed, metadata

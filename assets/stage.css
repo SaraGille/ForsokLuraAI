@@ -1,0 +1,87 @@
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(ellipse at 2% 0%, #fae3ef 0, transparent 39%),
+              radial-gradient(ellipse at 95% 0%, #dcd7ff 0, transparent 46%), #fff9f1;
+}
+
+.stApp h1 {
+  color: #38244f;
+  font-weight: 850;
+  letter-spacing: -.055em;
+  padding-bottom: .15em;
+}
+
+.stage-tagline {
+  color: #66477b;
+  font-weight: 650;
+  margin-bottom: .6rem;
+}
+
+.cast-lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+  margin: .25rem 0 1rem;
+}
+
+.cast-card {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+  overflow: hidden;
+  background: #fffaf8;
+  color: #38244f;
+  border: 1px solid #e8cee6;
+  border-radius: 1.15rem;
+  box-shadow: 0 4px 0 #e5cfea;
+  padding-right: .55rem;
+}
+
+.cast-avatar {
+  flex: 0 0 3.8rem;
+  height: 5.7rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.cast-avatar img {
+  position: absolute;
+  width: 300%;
+  height: 200%;
+  max-width: none;
+}
+
+.cast-copy { min-width: 0; overflow-wrap: anywhere; }
+.cast-copy strong, .cast-copy span { display: block; line-height: 1.25; }
+.cast-copy span { color: #634776; font-size: .79rem; margin-top: .2rem; }
+.cast-points { margin-left: auto; font-size: .85rem; font-weight: 800; white-space: nowrap; }
+.cast-3 { background: #effcf5; border-color: #b7e5cd; box-shadow: 0 4px 0 #c6eadc; }
+.cast-4 { background: #f5efff; border-color: #ddd0fd; box-shadow: 0 4px 0 #dfd1f6; }
+.cast-5 { background: #fff1f6; }
+
+.stage-claims {
+  display: grid;
+  gap: .6rem;
+  list-style: none;
+  padding: 0;
+}
+
+.stage-claims li {
+  background: #fff;
+  border: 1px solid #e7d4ee;
+  border-radius: .9rem;
+  color: #38244f;
+  padding: .8rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.stage-claims span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: .55rem;
+  background: #eee5ff;
+  margin-right: .6rem;
+  font-weight: 750;
+}

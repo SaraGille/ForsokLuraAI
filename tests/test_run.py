@@ -11,13 +11,45 @@ from arena import Run
 from factchecking import BANK, review
 from game import Player, Triple
 from memory import Store
-from providers import Budget, ProviderError, chat
+from providers import JEV_MODEL, JEV_URL, Budget, ProviderError, chat, jev_choice
 
 
 class RunTests(unittest.TestCase):
     def setUp(self):
         self.temp = self.enterContext(tempfile.TemporaryDirectory())
         self.store = Store(Path(self.temp) / "game.sqlite")
+
+    def test_jev_choice_contract(self):
+        body = {
+            "answers": {
+                "selection": {
+                    "type": "choice",
+                    "choice": "1",
+                    "confidence": 0.6,
+                    "probabilities": {"0": 0.2, "1": 0.8},
+                }
+            },
+            "model": "typesafe/test",
+            "usage": {"input_tokens": 10, "output_tokens": 2},
+        }
+        with (
+            patch("providers.credential", return_value="synthetic"),
+            patch("providers.build_opener") as opener,
+        ):
+            request = opener.return_value.open
+            request.return_value = io.BytesIO(json.dumps(body).encode())
+            answer, metadata = jev_choice(
+                {}, "Pick", {"0": "first", "1": "second"}, Budget(1)
+            )
+            self.assertEqual(answer["choice"], "1")
+            self.assertEqual(metadata["tokens"], 12)
+            sent = request.call_args.args[0]
+            self.assertEqual(sent.full_url, JEV_URL)
+            self.assertEqual(json.loads(sent.data)["model"], JEV_MODEL)
+            body["answers"]["selection"]["choice"] = "9"
+            request.return_value = io.BytesIO(json.dumps(body).encode())
+            with self.assertRaises(ProviderError):
+                jev_choice({}, "Pick", {"0": "first", "1": "second"}, Budget(1))
 
     def test_mixed_round(self):
         run = Run(

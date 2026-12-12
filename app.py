@@ -6,10 +6,12 @@ from pathlib import Path
 
 import streamlit as st
 
+import stage
 from agents import memory_key
 from arena import REVIEW_LABELS, Run
 from game import Player
 from memory import CATEGORIES, Store
+from providers import JEV_MODEL
 
 ROLES = {"both": "Berättar och gissar", "teller": "Berättar", "guesser": "Gissar"}
 PROVIDERS = {"mock": "Offline", "openai": "OpenAI", "openrouter": "OpenRouter"}
@@ -18,6 +20,7 @@ ENGINES = {
     "direct": "Direkt",
     "reasoning": "Resonemang",
     "structured": "Strukturerad",
+    "jev": "JEV-beslutsmodell",
 }
 SCORE_COLUMNS = {
     "player": "Spelare",
@@ -32,6 +35,8 @@ SCORE_COLUMNS = {
 
 
 def setup(store: Store):
+    if st.button("JEV mot OpenAI · 4 omgångar"):
+        start_run(Run.duel(store))
     st.caption(
         "Använd smeknamn och undvik känsliga uppgifter. Med externa modeller kan "
         "påståenden skickas till den valda API-leverantören."
@@ -73,12 +78,24 @@ def setup(store: Store):
                     "Roll", list(ROLES), format_func=ROLES.get, key=f"ar{i}"
                 )
             )
-            provider = st.selectbox(
+            provider_choice = st.selectbox(
                 "Leverantör",
-                list(PROVIDERS),
-                format_func=PROVIDERS.get,
+                [*PROVIDERS, "jev"],
+                format_func=lambda value: (
+                    "JEV via OpenRouter" if value == "jev" else PROVIDERS[value]
+                ),
                 key=f"provider{i}",
             )
+            if provider_choice == "jev":
+                st.code(JEV_MODEL, language=None)
+                remember = not controlled and st.checkbox(
+                    "Lär av tidigare omgångar", True, key=f"memory{i}"
+                )
+                players.append(
+                    Player(name, role, "openrouter", JEV_MODEL, "jev", remember)
+                )
+                continue
+            provider = provider_choice
             engines = (
                 ["random", "structured"]
                 if provider == "mock"
@@ -97,6 +114,9 @@ def setup(store: Store):
                     "Exakt modell-ID", max_chars=160, key=f"model{i}-{provider}"
                 ).strip()
             )
+            if provider == "openrouter" and model == JEV_MODEL:
+                engine = "jev"
+                st.caption("JEV använder OpenRouters Decisions API.")
             remember = not controlled and st.checkbox(
                 "Lär av tidigare omgångar", True, key=f"memory{i}"
             )
@@ -121,10 +141,7 @@ def setup(store: Store):
                 mode="arena" if arena else "table",
                 controlled=controlled,
             )
-            run.persist()
-            st.session_state.run = run
-            st.session_state.paused = True
-            st.rerun()
+            start_run(run)
         except ValueError as error:
             st.error(str(error))
     saved = store.load()
@@ -170,6 +187,13 @@ def setup(store: Store):
             ) and st.button("Radera lokala speldata"):
                 store.delete_all()
                 st.rerun()
+
+
+def start_run(run: Run):
+    run.persist()
+    st.session_state.run = run
+    st.session_state.paused = True
+    st.rerun()
 
 
 def show_result(result: dict):
@@ -257,8 +281,7 @@ def table_turn(run: Run):
             st.session_state.ready = key
             st.rerun()
         return
-    for i, claim in enumerate(game.public()["statements"], 1):
-        st.text(f"{i}. {claim}")
+    stage.claims(game.public()["statements"])
     if game.players[name].provider == "human":
         with st.form("vote-" + key, clear_on_submit=True):
             choice = st.radio(
@@ -332,6 +355,7 @@ def arena_report(run: Run):
 def arena_turn(run: Run):
     @st.fragment(run_every=None if st.session_state.paused or run.finished else 0.6)
     def control():
+        stage.cast(run.game)
         if run.finished:
             st.success("Arena är klar.")
         elif st.session_state.paused:
@@ -350,8 +374,13 @@ def arena_turn(run: Run):
         if message:
             st.error(message)
         if run.game.history:
-            with st.expander("Senaste resultat"):
-                show_result(run.game.history[-1])
+            with st.expander("Facit och röster"):
+                round_index = st.selectbox(
+                    "Omgång",
+                    list(range(len(run.game.history))),
+                    format_func=lambda i: f"Omgång {i + 1}",
+                )
+                show_result(run.game.history[round_index])
         scoreboard(run)
         if run.game.history:
             arena_report(run)
@@ -369,12 +398,12 @@ def arena_turn(run: Run):
 
 def main():
     st.set_page_config(page_title="Försök lura AI:n", layout="centered")
-    st.title("Försök lura AI:n")
-    st.caption("Två sanningar. En lögn.")
+    stage.heading()
     db_file = os.environ.get(
         "FORSOKLURAAI_DB", Path(__file__).with_name("game.local.sqlite3")
     )
     if "run" not in st.session_state:
+        stage.cast()
         setup(Store(db_file))
         return
     run = st.session_state.run
@@ -391,6 +420,7 @@ def main():
     if run.mode == "arena":
         arena_turn(run)
     else:
+        stage.cast(run.game)
         try:
             table_turn(run)
         except ValueError as error:

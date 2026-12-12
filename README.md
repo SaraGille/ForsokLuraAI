@@ -12,7 +12,8 @@ Play with humans and configurable AI opponents, play as one family team, or run 
 
 Built with Python, Streamlit and SQLite. Live players can use OpenAI or OpenRouter
 with an exact model ID compatible with JSON mode. The structured engine uses a
-local upper-confidence-bound strategy selector. A JEV adapter remains future work.
+local upper-confidence-bound strategy selector. TypeSafe JEV has a separate
+OpenRouter Decisions adapter fixed to `~typesafe/jev-latest`.
 
 ## Development
 
@@ -36,6 +37,12 @@ and set the chosen provider key. Set the exact supported model ID in the game me
 Guessers receive the three statements, pseudonymous participant IDs, and optional
 limited memory from revealed, curated rounds. A model can reject JSON mode or
 reasoning effort. The app reports that failure explicitly.
+
+Select **JEV via OpenRouter** for the fixed Decisions model, or use **JEV mot
+OpenAI · 4 omgångar** to load the ready-to-play Arena duel. Both models select
+verified fact packs and vote on the other player's claims, alternating roles.
+The preset uses no previous game memory and caps the match at eight API calls.
+The alias follows TypeSafe's latest release; the returned model ID is recorded.
 
 Run the same offline checks as CI:
 

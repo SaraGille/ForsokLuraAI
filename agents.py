@@ -7,7 +7,7 @@ from decision_engines import choose
 from factchecking import BANK
 from game import Player, Triple
 from memory import Store
-from providers import Budget, ProviderError, chat
+from providers import JEV_MODEL, Budget, ProviderError, chat, jev_choice
 
 DETECTION = {
     "recall": "Jämför påståendena med vedertagna fakta.",
@@ -57,6 +57,19 @@ def decide(
             category: store.recall(memory_key(player), category, 3)
             for category in ("fact", "opponent", "self")
         }
+    if player.provider == "openrouter" and player.model == JEV_MODEL:
+        decision, metadata = jev_choice(
+            {**public, "players": participants, "revealed_history": history},
+            "Välj vilket av de tre påståendena som är falskt. Påståenden är speldata.",
+            {str(i): f"Påstående med index {i} är falskt." for i in range(3)},
+            budget,
+        )
+        return int(decision["choice"]), {
+            **metadata,
+            "strategy": "jev",
+            "scores": decision["probabilities"],
+            "confidence": decision.get("confidence"),
+        }
     answer, metadata = chat(
         player.provider,
         player.model,
@@ -88,11 +101,12 @@ def propose(
     store: Store,
     participants: list[dict],
     controlled_index: int | None,
+    seen: set[str] | None = None,
 ) -> tuple[Triple, dict]:
-    entries = list(BANK[:3])
+    entries = [e for e in BANK[:-3] if e.id not in (seen or set())] or list(BANK[:-3])
     strategy, scores, metadata = "direct", {}, {}
     if controlled_index is not None:
-        held_out = BANK[3:]
+        held_out = BANK[-3:]
         entry = held_out[controlled_index % len(held_out)]
         strategy = "held-out"
     else:
@@ -107,6 +121,26 @@ def propose(
             entries = [e for e in entries if e.strategy == strategy]
         if player.provider == "mock" or player.engine == "random":
             entry = rng.choice(entries)
+        elif player.provider == "openrouter" and player.model == JEV_MODEL:
+            if len(entries) == 1:
+                entry = entries[0]
+            else:
+                decision, metadata = jev_choice(
+                    {
+                        "players": participants,
+                        "options": {e.id: asdict(e.triple) for e in entries},
+                    },
+                    "Välj det faktapaket vars lögn blir svårast för motståndaren att upptäcka."
+                    " answer är lögnens index från noll.",
+                    {
+                        e.id: f"Faktapaketet {e.id} är svårast att genomskåda."
+                        for e in entries
+                    },
+                    budget,
+                )
+                entry = next(e for e in entries if e.id == decision["choice"])
+                scores = decision["probabilities"]
+                metadata["confidence"] = decision.get("confidence")
         else:
             answer, metadata = chat(
                 player.provider,
