@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from pricing import openai_cost
+
 ENDPOINTS = {
     "openai": ("OPENAI_API_KEY", "https://api.openai.com/v1/chat/completions"),
     "openrouter": (
@@ -149,6 +151,14 @@ def request_json(provider, name, url, payload, budget, parse, reasoning=False):
             if not isinstance(parsed, dict):
                 raise TypeError
             usage = raw.get("usage") or {}
+            cost = usage.get("cost")
+            source = "reported" if cost is not None else "unknown"
+            if provider == "openai" and cost is None:
+                cost = openai_cost(
+                    raw.get("model") or payload["model"], usage, raw.get("service_tier")
+                )
+                if cost is not None:
+                    source = "estimated"
             metadata = {
                 "provider": provider,
                 "model": payload["model"],
@@ -163,7 +173,8 @@ def request_json(provider, name, url, payload, budget, parse, reasoning=False):
                         else None
                     ),
                 ),
-                "cost_usd": usage.get("cost"),
+                "cost_usd": cost,
+                "cost_source": source,
             }
             return parsed, metadata
         except HTTPError as error:

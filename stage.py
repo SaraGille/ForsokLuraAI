@@ -21,7 +21,11 @@ def portrait_sheet():
 def heading():
     st.html(ASSETS / "stage.css")
     st.title("Försök lura AI:n")
-    st.html('<p class="stage-tagline">Två sanningar. En lögn.</p>')
+    st.html(
+        '<div class="stage-season"><span aria-hidden="true">❄</span>'
+        '<p class="stage-tagline">Två sanningar. En lögn.</p>'
+        '<span aria-hidden="true">✦</span></div>'
+    )
 
 
 def cast(game: Game | None = None):

@@ -1,19 +1,38 @@
 [data-testid="stAppViewContainer"] {
-  background: radial-gradient(ellipse at 2% 0%, #fae3ef 0, transparent 39%),
-              radial-gradient(ellipse at 95% 0%, #dcd7ff 0, transparent 46%), #fff9f1;
+  background: radial-gradient(circle, #fff 1px, transparent 1.8px) 0 0 / 29px 29px,
+              radial-gradient(circle, #fff 1.8px, transparent 2.7px) 16px 21px / 73px 73px,
+              radial-gradient(ellipse at 2% 2%, #f5d6e0 0, transparent 43%),
+              radial-gradient(ellipse at 95% 4%, #d2e9df 0, transparent 50%), #fff9ee;
 }
 
 .stApp h1 {
-  color: #38244f;
+  color: #3a203b;
   font-weight: 850;
   letter-spacing: -.055em;
   padding-bottom: .15em;
 }
 
 .stage-tagline {
-  color: #66477b;
+  color: #67344a;
   font-weight: 650;
-  margin-bottom: .6rem;
+  margin: 0;
+}
+
+.stage-season {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: .6rem;
+  margin: .15rem 0 .45rem;
+  padding: .35rem .7rem;
+  border: 1px solid #e8bbc8;
+  border-radius: 999px;
+  background: #fff3f4;
+  color: #a33760;
+}
+
+.stage-season span:last-child {
+  color: #9b601f;
 }
 
 .cast-lineup {
@@ -31,9 +50,9 @@
   overflow: hidden;
   background: #fffaf8;
   color: #38244f;
-  border: 1px solid #e8cee6;
+  border: 1px solid #e6c6d1;
   border-radius: 1.15rem;
-  box-shadow: 0 4px 0 #e5cfea;
+  box-shadow: 0 4px 0 #edd6dc;
   padding-right: .55rem;
 }
 
@@ -42,6 +61,7 @@
   height: 5.7rem;
   overflow: hidden;
   position: relative;
+  border-right: 2px solid #fff9ee;
 }
 
 .cast-avatar img {
@@ -56,7 +76,7 @@
 .cast-copy span { color: #634776; font-size: .79rem; margin-top: .2rem; }
 .cast-points { margin-left: auto; font-size: .85rem; font-weight: 800; white-space: nowrap; }
 .cast-3 { background: #effcf5; border-color: #b7e5cd; box-shadow: 0 4px 0 #c6eadc; }
-.cast-4 { background: #f5efff; border-color: #ddd0fd; box-shadow: 0 4px 0 #dfd1f6; }
+.cast-4 { background: #fff1f4; border-color: #eabecc; box-shadow: 0 4px 0 #ecd2dc; }
 .cast-5 { background: #fff1f6; }
 
 .stage-claims {
@@ -81,7 +101,14 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: .55rem;
-  background: #eee5ff;
+  background: #dceddf;
   margin-right: .6rem;
   font-weight: 750;
+}
+
+[data-testid="stVegaLiteChart"] {
+  border: 1px solid #d5e5d7;
+  border-radius: 1rem;
+  padding: .65rem;
+  background: #fffdf7;
 }

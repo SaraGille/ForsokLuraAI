@@ -6,11 +6,13 @@ from pathlib import Path
 
 import streamlit as st
 
+import match_charts
 import stage
 from agents import memory_key
 from arena import REVIEW_LABELS, Run
 from game import Player
 from memory import CATEGORIES, Store
+from pricing import DEFAULT_OPENAI_MODEL
 from providers import JEV_MODEL
 
 ROLES = {"both": "Berättar och gissar", "teller": "Berättar", "guesser": "Gissar"}
@@ -111,7 +113,10 @@ def setup(store: Store):
                 "mock"
                 if provider == "mock"
                 else st.text_input(
-                    "Exakt modell-ID", max_chars=160, key=f"model{i}-{provider}"
+                    "Exakt modell-ID",
+                    value=DEFAULT_OPENAI_MODEL if provider == "openai" else "",
+                    max_chars=160,
+                    key=f"model{i}-{provider}",
                 ).strip()
             )
             if provider == "openrouter" and model == JEV_MODEL:
@@ -216,7 +221,8 @@ def show_result(result: dict):
                 "confidence": "Självskattad säkerhet",
                 "ms": "Tid (ms)",
                 "tokens": "Token",
-                "cost_usd": "Rapporterad kostnad (USD)",
+                "cost_usd": "Kostnad (USD)",
+                "cost_source": "Kostnadstyp",
                 "model": "Modell",
                 "resolved_model": "Svarande modell",
                 "provider": "Leverantör",
@@ -226,7 +232,13 @@ def show_result(result: dict):
                 st.text(name)
                 st.json(
                     {
-                        labels.get(key, key): value if value is not None else "Okänt"
+                        labels.get(key, key): (
+                            match_charts.cost_label(details)
+                            if key == "cost_source"
+                            else value
+                            if value is not None
+                            else "Okänt"
+                        )
                         for key, value in details.items()
                     }
                 )
@@ -382,6 +394,8 @@ def arena_turn(run: Run):
                 )
                 show_result(run.game.history[round_index])
         scoreboard(run)
+        if run.finished:
+            match_charts.render(run.game.history)
         if run.game.history:
             arena_report(run)
         if not st.session_state.paused and not run.finished:
@@ -426,6 +440,8 @@ def main():
         except ValueError as error:
             st.error(str(error))
         scoreboard(run)
+        if run.finished:
+            match_charts.render(run.game.history)
 
 
 main()

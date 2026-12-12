@@ -9,6 +9,7 @@ from agents import InvalidProposal, decide, memory_key, propose
 from factchecking import review
 from game import Game, Player, Triple
 from memory import Store
+from pricing import DEFAULT_OPENAI_MODEL
 from providers import JEV_MODEL, PROMPT_VERSION, Budget
 
 REVIEW_LABELS = {
@@ -34,7 +35,7 @@ class Run:
                 Player(
                     "OpenAI",
                     provider="openai",
-                    model="gpt-4.1-mini",
+                    model=DEFAULT_OPENAI_MODEL,
                     engine="direct",
                     memory=False,
                 ),

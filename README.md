@@ -44,6 +44,14 @@ verified fact packs and vote on the other player's claims, alternating roles.
 The preset uses no previous game memory and caps the match at eight API calls.
 The alias follows TypeSafe's latest release; the returned model ID is recorded.
 
+The post-match report plots AI vote accuracy, latency and USD cost per vote.
+The cost summary also includes recorded teller decisions. OpenRouter/TypeSafe
+cost is provider-reported when supplied. For `gpt-4.1-mini` the app estimates
+standard text cost from uncached prompt, cached prompt and completion tokens using
+[published rates](https://developers.openai.com/api/docs/models/gpt-4.1-mini).
+Historical records with only a total token count stay unknown. Failed calls
+without usage data are outside the match report.
+
 Run the same offline checks as CI:
 
 ```powershell
