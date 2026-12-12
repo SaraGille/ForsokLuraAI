@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from agents import memory_key
 from arena import Run
-from factchecking import BANK, review
+from factchecking import BANK, HELD_OUT, review
 from game import Player, Triple
 from memory import Store
 from providers import JEV_MODEL, JEV_URL, Budget, ProviderError, chat, jev_choice
@@ -100,6 +100,26 @@ class RunTests(unittest.TestCase):
                 run.game.id, self.store.load()[run.game.id], self.store
             ).report(),
         )
+
+    def test_new_topics_rotate_and_controlled_packs_stay_separate(self):
+        topics = {"Japan", "Mariefreds historia", "Romarriket", "Roblox"}
+        players = [Player("A", provider="mock"), Player("B", provider="mock")]
+        for controlled, rounds, bank in ((False, 8, BANK), (True, 4, HELD_OUT)):
+            run = Run(
+                players, self.store, rounds=rounds, calls=0, controlled=controlled
+            )
+            for _ in range(rounds * 3):
+                run.step()
+            results = run.game.history
+            self.assertTrue(run.finished)
+            self.assertTrue(all(result["review"] == "verified" for result in results))
+            self.assertEqual(
+                {result["fact_id"] for result in results}, {e.id for e in bank}
+            )
+            for start in range(0, rounds, 4):
+                self.assertEqual(
+                    {result["topic"] for result in results[start : start + 4]}, topics
+                )
 
     def test_invalid_facts_and_arena_call_limit(self):
         triple = BANK[0].triple

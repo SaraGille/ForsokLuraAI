@@ -171,7 +171,8 @@ def start_run(run: Run):
 
 
 def show_result(result: dict):
-    st.caption(REVIEW_LABELS[result["review"]])
+    label = REVIEW_LABELS[result["review"]]
+    st.caption(f"{result['topic']} · {label}" if result.get("topic") else label)
     if result["review"] == "invalid":
         return
     st.write("**Lögnen**")

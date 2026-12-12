@@ -99,9 +99,9 @@ class Run:
     def prepare(self):
         player = self.game.players[self.game.teller]
         rng = self.rng("tell")
-        seen = {
+        previous = [
             result["fact_id"] for result in self.game.history if "fact_id" in result
-        }
+        ]
         try:
             for _ in range(2):
                 try:
@@ -112,7 +112,7 @@ class Run:
                         self.store,
                         self.identities,
                         len(self.game.history) if self.controlled else None,
-                        seen,
+                        previous,
                     )
                 except InvalidProposal:
                     continue
@@ -152,7 +152,10 @@ class Run:
         if result["review"] == "verified":
             entry = review(Triple(tuple(result["statements"]), result["answer"]))
             result.update(
-                correction=entry.correction, source=entry.source, fact_id=entry.id
+                correction=entry.correction,
+                source=entry.source,
+                fact_id=entry.id,
+                topic=entry.topic,
             )
         index = len(self.game.history)
         snapshot = self.snapshot()

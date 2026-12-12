@@ -4,7 +4,7 @@ from dataclasses import asdict
 from random import Random
 
 from decision_engines import choose
-from factchecking import BANK
+from factchecking import HELD_OUT, candidates
 from game import Player, Triple
 from memory import Store
 from providers import JEV_MODEL, Budget, ProviderError, chat, jev_choice
@@ -131,15 +131,14 @@ def propose(
     store: Store,
     participants: list[dict],
     controlled_index: int | None,
-    seen: set[str] | None = None,
+    previous: list[str] | None = None,
 ) -> tuple[Triple, dict]:
-    entries = [e for e in BANK[:-3] if e.id not in (seen or set())] or list(BANK[:-3])
     strategy, scores, metadata = "direct", {}, {}
     if controlled_index is not None:
-        held_out = BANK[-3:]
-        entry = held_out[controlled_index % len(held_out)]
+        entry = HELD_OUT[controlled_index % len(HELD_OUT)]
         strategy = "held-out"
     else:
+        entries = candidates(rng, previous or [])
         if player.engine == "structured":
             history = (
                 store.recall(memory_key(player), "strategy") if player.memory else []

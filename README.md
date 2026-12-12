@@ -39,6 +39,9 @@ reasoning effort. The app reports that failure explicitly.
 
 Use **JEV mot OpenAI · 4 omgångar** to load the ready-to-play Arena duel. Both models select
 verified fact packs and vote on the other player's claims, alternating roles.
+New AI rounds rotate among Japan, the history of Mariefred, the Roman Empire,
+and Roblox. Each topic has source links in the reveal. Controlled comparisons
+use a separate set of packs.
 The preset uses no previous game memory and caps the match at eight API calls.
 The alias follows TypeSafe's latest release; the returned model ID is recorded.
 Reveals include short, player-facing justifications for votes and fact-pack
