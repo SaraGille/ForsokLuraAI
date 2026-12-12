@@ -183,6 +183,18 @@ def show_result(result: dict):
         outcome = "rätt" if choice == result["answer"] else "fel"
         st.text(f"{name} · valde {choice + 1} · {outcome}")
     if result["analysis"]:
+        reasons = [
+            (name, details)
+            for name, details in result["analysis"].items()
+            if "reason" in details
+        ]
+        if reasons:
+            st.markdown("**AI-spelarnas motiveringar**")
+            for name, details in reasons:
+                task = "val av faktapaket" if name == result["teller"] else "gissning"
+                kind = " · vald ledtrådstyp" if details.get("provider") == "JEV" else ""
+                st.text(f"{name} · {task}{kind}")
+                st.text(details["reason"] or "Ingen motivering lämnades.")
         with st.expander("AI-spelarnas beslut"):
             labels = {
                 "strategy": "Strategi",
@@ -209,6 +221,7 @@ def show_result(result: dict):
                             else "Okänt"
                         )
                         for key, value in details.items()
+                        if key != "reason"
                     }
                 )
 

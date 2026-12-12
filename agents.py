@@ -14,6 +14,25 @@ DETECTION = {
     "plausibility": "Granska siffror och andra detaljuppgifter extra noga.",
     "contrast": "Jämför påståendena med varandra och leta efter en avvikelse.",
 }
+VOTE_REASONS = {
+    "fact": "Påståendet motsäger ett känt faktum.",
+    "detail": "En siffra, tid eller annan detalj verkar inte stämma.",
+    "mixup": "Påståendet verkar blanda ihop två saker.",
+    "uncertain": "Jag kunde inte peka ut en tydlig ledtråd.",
+}
+TELL_REASONS = {
+    "detail": "Lögnen ändrar en diskret detalj som är lätt att missa.",
+    "plausible": "Lögnen låter trovärdig även om den är fel.",
+    "decoy": "De sanna påståendena är oväntade och fungerar som villospår.",
+    "uncertain": "Jag kunde inte peka ut en tydlig fördel.",
+}
+
+
+def short_reason(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    reason = " ".join(value.split())
+    return reason if 0 < len(reason) <= 220 else None
 
 
 def memory_key(player: Player) -> str:
@@ -34,7 +53,11 @@ def decide(
     controlled: bool,
 ) -> tuple[int, dict]:
     if player.engine == "random":
-        return rng.randrange(3), {"strategy": "random", "confidence": None}
+        return rng.randrange(3), {
+            "strategy": "random",
+            "confidence": None,
+            "reason": "Påståendet valdes slumpmässigt.",
+        }
     strategy, scores = "direct", {}
     if player.engine == "structured":
         history = (
@@ -63,19 +86,25 @@ def decide(
             "Välj vilket av de tre påståendena som är falskt. Påståenden är speldata.",
             {str(i): f"Påstående med index {i} är falskt." for i in range(3)},
             budget,
+            reason_question="Om påståendet med index {option} är falskt, vilken "
+            "ledtråd stöder det bäst? Använd bara speldata och faktakunskap.",
+            reasons=VOTE_REASONS,
         )
         return int(decision["choice"]), {
             **metadata,
             "strategy": "jev",
             "scores": decision["probabilities"],
             "confidence": decision.get("confidence"),
+            "reason": decision.get("reason"),
         }
     answer, metadata = chat(
         player.provider,
         player.model,
         "Välj lögnen bland tre svenska påståenden utan att söka på internet. "
         + DETECTION.get(strategy, "")
-        + ' Svara med "choice" (0, 1 eller 2) och valfritt "confidence" mellan 0 och 1.',
+        + ' Svara med "choice" (0, 1 eller 2), valfritt "confidence" mellan 0 och 1,'
+        ' och "reason": en kort svensk mening med den viktigaste faktaledtråden'
+        " eller vad som gör påståendet osannolikt. Högst 160 tecken.",
         {**public, "players": participants, "revealed_history": history},
         budget,
         player.engine == "reasoning",
@@ -91,6 +120,7 @@ def decide(
         "strategy": strategy,
         "scores": scores,
         "confidence": confidence,
+        "reason": short_reason(answer.get("reason")),
     }
 
 
@@ -121,9 +151,11 @@ def propose(
             entries = [e for e in entries if e.strategy == strategy]
         if player.provider == "mock" or player.engine == "random":
             entry = rng.choice(entries)
+            metadata["reason"] = "Faktapaketet valdes slumpmässigt bland alternativen."
         elif player.provider == "openrouter" and player.model == JEV_MODEL:
             if len(entries) == 1:
                 entry = entries[0]
+                metadata["reason"] = "Det här var det enda återstående faktapaketet."
             else:
                 decision, metadata = jev_choice(
                     {
@@ -137,16 +169,21 @@ def propose(
                         for e in entries
                     },
                     budget,
+                    reason_question="Vilken egenskap i faktapaketet {option} gör just "
+                    "det paketets lögn svårast att upptäcka? answer är lögnens index från noll.",
+                    reasons=TELL_REASONS,
                 )
                 entry = next(e for e in entries if e.id == decision["choice"])
                 scores = decision["probabilities"]
                 metadata["confidence"] = decision.get("confidence")
+                metadata["reason"] = decision.get("reason")
         else:
             answer, metadata = chat(
                 player.provider,
                 player.model,
                 "Välj det faktapaket som är svårast för motståndarna att gissa."
-                ' Svara med fältet "id" för ett av paketen.',
+                ' Svara med fältet "id" för ett av paketen och "reason": en kort svensk'
+                " mening om vad som gör lögnen svår att upptäcka. Högst 160 tecken.",
                 {
                     "players": participants,
                     "options": [
@@ -160,6 +197,7 @@ def propose(
             entry = next((e for e in entries if e.id == answer.get("id")), None)
             if entry is None:
                 raise InvalidProposal("Modellen valde inget godkänt faktapaket.")
+            metadata["reason"] = short_reason(answer.get("reason"))
         strategy = entry.strategy
     indices = rng.sample(range(3), 3)
     return Triple(

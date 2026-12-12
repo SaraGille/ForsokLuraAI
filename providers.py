@@ -16,7 +16,7 @@ ENDPOINTS = {
         "https://openrouter.ai/api/v1/chat/completions",
     ),
 }
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 MAX_OUTPUT = 550
 JEV_MODEL = "~typesafe/jev-latest"
 JEV_URL = "https://openrouter.ai/api/alpha/decisions"
@@ -100,7 +100,13 @@ def chat(
 
 
 def jev_choice(
-    state: dict, instruction: str, criteria: dict[str, str], budget: Budget
+    state: dict,
+    instruction: str,
+    criteria: dict[str, str],
+    budget: Budget,
+    *,
+    reason_question: str | None = None,
+    reasons: dict[str, str] | None = None,
 ) -> tuple[dict, dict]:
     payload = {
         "model": JEV_MODEL,
@@ -113,9 +119,17 @@ def jev_choice(
             }
         },
     }
+    if reason_question and reasons:
+        for option in criteria:
+            payload["questions"][f"reason_{option}"] = {
+                "type": "choice",
+                "instructions": reason_question.format(option=option),
+                "criteria": reasons,
+            }
 
     def parse(raw):
-        answer = raw["answers"]["selection"]
+        answers = raw["answers"]
+        answer = answers["selection"]
         if answer["type"] != "choice" or answer["choice"] not in criteria:
             raise ValueError
         probabilities = answer["probabilities"]
@@ -124,6 +138,15 @@ def jev_choice(
             for p in probabilities.values()
         ):
             raise ValueError
+        reason = answers.get(f"reason_{answer['choice']}")
+        if (
+            reasons
+            and isinstance(reason, dict)
+            and reason.get("type") == "choice"
+            and isinstance(reason.get("choice"), str)
+            and reason["choice"] in reasons
+        ):
+            return {**answer, "reason": reasons[reason["choice"]]}
         return answer
 
     return request_json("JEV", "OPENROUTER_API_KEY", JEV_URL, payload, budget, parse)

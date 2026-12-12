@@ -21,7 +21,7 @@ def metrics(history: list[dict]) -> tuple[list[dict], list[dict]]:
         analysis = result.get("analysis", {})
         for player, decision in analysis.items():
             if decision.get("provider"):
-                decisions.append(decision)
+                decisions.append({**decision, "player": player})
         for player, choice in result.get("votes", {}).items():
             if player not in analysis:
                 continue
@@ -57,6 +57,22 @@ def render(history: list[dict]):
             help="Summan omfattar prissatta berättarval och gissningar.",
         )
     if decisions:
+        per_player = []
+        for player in dict.fromkeys(row["player"] for row in decisions):
+            entries = [row for row in decisions if row["player"] == player]
+            known = [row for row in entries if row.get("cost_usd") is not None]
+            per_player.append(
+                {
+                    "AI-spelare": player,
+                    "Kostnad (USD)": f"{sum(row['cost_usd'] for row in known):.6f}"
+                    if known
+                    else "Okänd",
+                    "Kostnadstyp": ", ".join(sorted({cost_label(row) for row in known}))
+                    or "Okänd",
+                    "Beslut utan pris": len(entries) - len(known),
+                }
+            )
+        st.dataframe(per_player, hide_index=True)
         st.caption(
             "Rapporterad kostnad kommer från leverantören. OpenAI-estimatet bygger "
             "på uppmätt tokenförbrukning och modellens standardpris. "

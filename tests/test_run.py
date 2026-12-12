@@ -38,14 +38,28 @@ class RunTests(unittest.TestCase):
         ):
             request = opener.return_value.open
             request.return_value = io.BytesIO(json.dumps(body).encode())
+            reasons = {"fact": "A known fact", "detail": "A numeric detail"}
+            body["answers"]["reason_0"] = {"type": "choice", "choice": "detail"}
+            body["answers"]["reason_1"] = {"type": "choice", "choice": "fact"}
+            request.return_value = io.BytesIO(json.dumps(body).encode())
             answer, metadata = jev_choice(
-                {}, "Pick", {"0": "first", "1": "second"}, Budget(1)
+                {},
+                "Pick",
+                {"0": "first", "1": "second"},
+                Budget(1),
+                reason_question="Why candidate {option}?",
+                reasons=reasons,
             )
             self.assertEqual(answer["choice"], "1")
+            self.assertEqual(answer["reason"], "A known fact")
             self.assertEqual(metadata["tokens"], 12)
             sent = request.call_args.args[0]
             self.assertEqual(sent.full_url, JEV_URL)
             self.assertEqual(json.loads(sent.data)["model"], JEV_MODEL)
+            self.assertEqual(
+                json.loads(sent.data)["questions"]["reason_1"]["instructions"],
+                "Why candidate 1?",
+            )
             body["answers"]["selection"]["choice"] = "9"
             request.return_value = io.BytesIO(json.dumps(body).encode())
             with self.assertRaises(ProviderError):

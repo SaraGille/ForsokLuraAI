@@ -41,6 +41,10 @@ Use **JEV mot OpenAI · 4 omgångar** to load the ready-to-play Arena duel. Both
 verified fact packs and vote on the other player's claims, alternating roles.
 The preset uses no previous game memory and caps the match at eight API calls.
 The alias follows TypeSafe's latest release; the returned model ID is recorded.
+Reveals include short, player-facing justifications for votes and fact-pack
+choices. OpenAI returns a sentence with its decision. JEV selects a reason
+category for each candidate in the same request, and the game displays the
+category associated with its choice.
 
 The post-match report plots AI vote accuracy, latency and USD cost per vote.
 The cost summary also includes recorded teller decisions. OpenRouter/TypeSafe
