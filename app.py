@@ -36,6 +36,17 @@ SCORE_COLUMNS = {
 
 
 def setup(store: Store):
+    st.subheader("Vad vet AI:n om dig?")
+    st.info(
+        "**Ingen internetsökning.** OpenAI och JEV får inte leta efter svar "
+        "på webben. De måste använda befintlig kunskap och speldata. "
+        "Facit lämnas inte ut före gissningen."
+    )
+    st.write(
+        "AI får deltagar-ID, spelroller och de tre påståendena när den "
+        "ska gissa. Om minne är aktiverat kan tidigare avslöjade "
+        "omgångar också ingå. Appen hämtar inte din privata ChatGPT-historik."
+    )
     if st.button("JEV mot OpenAI · 4 omgångar"):
         start_run(Run.duel(store))
     st.caption(
@@ -99,6 +110,25 @@ def setup(store: Store):
             players.append(preset.player(name, role, remember))
     if controlled:
         players.insert(0, Player("Faktabanken", "teller", "mock", "mock", memory=False))
+    for player in players:
+        if player.provider not in ("human", "mock"):
+            with st.expander(f"Vad vet {player.name} om spelarna?", expanded=True):
+                st.text("Deltagar-ID och spelroller.")
+                st.text("Tre påståenden vid gissning, utan facit.")
+                st.text("Ingen webbsökning eller privat ChatGPT-historik.")
+                st.text("Minne: " + ("på" if player.memory and not controlled else "av"))
+                if player.memory and not controlled:
+                    history = {
+                        category: store.recall(memory_key(player), category, 3)
+                        for category in ("fact", "opponent", "self")
+                    }
+                    st.text("Tidigare sparad kontext som kan skickas:")
+                    if any(history.values()):
+                        st.json(history)
+                    else:
+                        st.text("Ingen sparad kontext.")
+                else:
+                    st.text("Ingen tidigare spelhistorik skickas.")
     rounds = int(st.number_input("Omgångar", 1, 200, 3 if arena else 5))
     calls = int(
         st.number_input("API-budget (antal anrop, inklusive försök)", 0, 500, 12)
