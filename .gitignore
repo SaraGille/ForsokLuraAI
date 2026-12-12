@@ -236,6 +236,8 @@ __marimo__/
 *.db-shm
 /data/local/
 /exports/
+/arena.csv
+/arena.json
 /runs/
 /logs/
 .streamlit/secrets.toml

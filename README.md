@@ -2,7 +2,7 @@
 
 A Swedish-language tabletop party game and experimental benchmark for AI decision-making, based on two truths and one lie.
 
-**Status:** Hackathon design; implementation pending.
+**Status:** Playable hackathon MVP. Offline play and Arena work without API keys.
 
 Play with humans and configurable AI opponents, play as one family team, or run automated AI-vs-AI tournaments. Compare direct language-model decisions with explicit adaptive decision strategies.
 
@@ -10,10 +10,56 @@ Play with humans and configurable AI opponents, play as one family team, or run 
 - [Development instructions](AGENTS.md)
 - [Security and privacy](SECURITY.md)
 
-Planned stack: Python, Streamlit, SQLite, OpenAI and OpenRouter. The decision engine is replaceable; no specific JEV implementation is currently integrated.
+Built with Python, Streamlit and SQLite. Live players can use OpenAI or OpenRouter
+with an exact model ID compatible with JSON mode. The structured engine uses a
+local upper-confidence-bound strategy selector. A JEV adapter remains future work.
 
 ## Development
 
-Clone this repository and read SPEC.md before implementing. Copy .env.example to .env locally and populate only the provider keys needed. Never commit credentials or real family game data.
+Use Python 3.11 or newer. From the repository directory:
 
-The application is not runnable yet. Codex should implement the MVP and document tested installation and launch commands as part of the first implementation.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open [the local game](http://127.0.0.1:8501). For a quick mixed demo, keep the default
+human and offline AI. Enter three synthetic statements as the human, mark the lie,
+handoff the screen, let the AI vote and inspect the reveal. For a benchmark demo,
+select **AI Arena**, keep two offline players and select **Kör Arena**. The baseline
+makes a seeded random choice. Offline structured players exercise strategy
+selection with simulated guesses. They do not measure language model performance.
+
+For live play, copy `.env.example` to `.env` only if no local file already exists,
+and set the chosen provider key. Set the exact supported model ID in the game menu.
+Guessers receive the three statements, pseudonymous participant IDs, and optional
+limited memory from revealed, curated rounds. A model can reject JSON mode or
+reasoning effort. The app reports that failure explicitly.
+
+Run the same offline checks as CI:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+## MVP limits
+
+- The AI teller selects from a small reviewed fact bank. Exact checks reject
+  unrecognized triples and mismatched answers. Human statements are self-attested.
+  External source retrieval and open-ended AI statement generation remain future work.
+- Controlled Arena compares guessers on common held-out triples with memory off.
+  Strategic Arena rotates tellers and can adapt using previously revealed rounds.
+  Reported accuracy is descriptive and small runs cannot establish model superiority.
+- The API budget caps attempts including retries, request size, output tokens and
+  timeout. Provider-reported cost appears when supplied. Enforce currency ceilings
+  with provider account controls.
+- Live pause stops at a decision boundary. Reopening a saved game resumes after
+  the last completed or skipped round. An interrupted unfinished round restarts,
+  and spent API attempts are carried forward.
+- The local database stores completed games, including pseudonyms and human
+  statements. The game menu can clear it or reset individual agent memories by
+  category. Saved games do not repopulate cleared memory. CSV and JSON exports are
+  intended for local use. Keep credentials, databases, exports and real family
+  data out of Git.
