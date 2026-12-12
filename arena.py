@@ -9,8 +9,8 @@ from agents import InvalidProposal, decide, memory_key, propose
 from factchecking import review
 from game import Game, Player, Triple
 from memory import Store
-from pricing import DEFAULT_OPENAI_MODEL
-from providers import JEV_MODEL, PROMPT_VERSION, Budget
+from presets import AI_PRESETS
+from providers import PROMPT_VERSION, Budget
 
 REVIEW_LABELS = {
     "human": "Berättarens eget facit",
@@ -24,22 +24,7 @@ class Run:
     @classmethod
     def duel(cls, store: Store):
         return cls(
-            [
-                Player(
-                    "JEV",
-                    provider="openrouter",
-                    model=JEV_MODEL,
-                    engine="jev",
-                    memory=False,
-                ),
-                Player(
-                    "OpenAI",
-                    provider="openai",
-                    model=DEFAULT_OPENAI_MODEL,
-                    engine="direct",
-                    memory=False,
-                ),
-            ],
+            [AI_PRESETS[key].player(memory=False) for key in ("jev", "openai")],
             store,
             mode="arena",
             rounds=4,

@@ -169,6 +169,7 @@ class InterfaceTests(unittest.TestCase):
                 next(b for b in app.button if b.label == label).click().run()
                 self.assertFalse(app.exception)
 
+            app.selectbox(key="preset-Individuellt-0").set_value("offline").run()
             click("Starta spelet")
             for field, value in zip(app.text_input, ["Ett", "Två", "Tre"]):
                 field.set_value(value)
@@ -181,6 +182,8 @@ class InterfaceTests(unittest.TestCase):
             )
             click("Till spelmenyn")
             app.radio[0].set_value("AI Arena").run()
+            app.selectbox(key="preset-AI Arena-0").set_value("offline")
+            app.selectbox(key="preset-AI Arena-1").set_value("offline").run()
             click("Starta spelet")
             run = app.session_state.run
             for _ in range(12):
@@ -189,3 +192,31 @@ class InterfaceTests(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertTrue(run.finished)
             self.assertEqual(len(run.report()), 3)
+
+    def test_live_presets_need_no_configuration_input(self):
+        from streamlit.testing.v1 import AppTest
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, {"FORSOKLURAAI_DB": str(Path(tmp) / "game.sqlite")}),
+        ):
+            app = AppTest.from_file(
+                str(Path(__file__).resolve().parents[1] / "app.py")
+            ).run()
+            picker = "preset-Individuellt-0"
+            self.assertEqual(app.selectbox(key=picker).value, "openai")
+            self.assertFalse(
+                any(widget.label == "Exakt modell-ID" for widget in app.text_input)
+            )
+            for preset, name, model, engine in (
+                ("openai", "OpenAI", "gpt-4.1-mini", "direct"),
+                ("jev", "JEV", JEV_MODEL, "jev"),
+            ):
+                app.selectbox(key=picker).set_value(preset).run()
+                next(b for b in app.button if b.label == "Starta spelet").click().run()
+                self.assertFalse(app.exception)
+                player = app.session_state.run.game.players[name]
+                self.assertEqual((player.model, player.engine), (model, engine))
+                next(
+                    b for b in app.sidebar.button if b.label == "Till spelmenyn"
+                ).click().run()

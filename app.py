@@ -12,8 +12,7 @@ from agents import memory_key
 from arena import REVIEW_LABELS, Run
 from game import Player
 from memory import CATEGORIES, Store
-from pricing import DEFAULT_OPENAI_MODEL
-from providers import JEV_MODEL
+from presets import AI_PRESETS
 
 ROLES = {"both": "Berättar och gissar", "teller": "Berättar", "guesser": "Gissar"}
 PROVIDERS = {"mock": "Offline", "openai": "OpenAI", "openrouter": "OpenRouter"}
@@ -68,11 +67,25 @@ def setup(store: Store):
             )
             players.append(Player(name, role))
     for i in range(ais):
-        default = f"AI {i + 1}"
-        with st.expander(default):
-            name = st.text_input(
-                "Smeknamn", default, max_chars=32, key=f"ai{i}"
-            ).strip()
+        preset_key = st.selectbox(
+            f"Välj AI {i + 1}",
+            list(AI_PRESETS),
+            index=1 if arena and i % 2 else 0,
+            format_func=lambda key: AI_PRESETS[key].label,
+            key=f"preset-{mode}-{i}",
+        )
+        preset = AI_PRESETS[preset_key]
+        default = preset.label if ais == 1 else f"{preset.label} {i + 1}"
+        with st.expander(f"Spelarinställningar · AI {i + 1}"):
+            name = (
+                st.text_input(
+                    "Smeknamn (valfritt)",
+                    placeholder=default,
+                    max_chars=32,
+                    key=f"ai-name-{mode}-{i}",
+                ).strip()
+                or default
+            )
             role = (
                 "guesser"
                 if controlled
@@ -80,52 +93,10 @@ def setup(store: Store):
                     "Roll", list(ROLES), format_func=ROLES.get, key=f"ar{i}"
                 )
             )
-            provider_choice = st.selectbox(
-                "Leverantör",
-                [*PROVIDERS, "jev"],
-                format_func=lambda value: (
-                    "JEV via OpenRouter" if value == "jev" else PROVIDERS[value]
-                ),
-                key=f"provider{i}",
-            )
-            if provider_choice == "jev":
-                st.code(JEV_MODEL, language=None)
-                remember = not controlled and st.checkbox(
-                    "Lär av tidigare omgångar", True, key=f"memory{i}"
-                )
-                players.append(
-                    Player(name, role, "openrouter", JEV_MODEL, "jev", remember)
-                )
-                continue
-            provider = provider_choice
-            engines = (
-                ["random", "structured"]
-                if provider == "mock"
-                else ["direct", "reasoning", "structured"]
-            )
-            engine = st.selectbox(
-                "Beslutsmotor",
-                engines,
-                format_func=ENGINES.get,
-                key=f"engine{i}-{provider}",
-            )
-            model = (
-                "mock"
-                if provider == "mock"
-                else st.text_input(
-                    "Exakt modell-ID",
-                    value=DEFAULT_OPENAI_MODEL if provider == "openai" else "",
-                    max_chars=160,
-                    key=f"model{i}-{provider}",
-                ).strip()
-            )
-            if provider == "openrouter" and model == JEV_MODEL:
-                engine = "jev"
-                st.caption("JEV använder OpenRouters Decisions API.")
             remember = not controlled and st.checkbox(
                 "Lär av tidigare omgångar", True, key=f"memory{i}"
             )
-            players.append(Player(name, role, provider, model, engine, remember))
+            players.append(preset.player(name, role, remember))
     if controlled:
         players.insert(0, Player("Faktabanken", "teller", "mock", "mock", memory=False))
     rounds = int(st.number_input("Omgångar", 1, 200, 3 if arena else 5))
@@ -135,8 +106,6 @@ def setup(store: Store):
     seed = int(st.number_input("Slumptalsfrö", 0, 2**31 - 1, 42))
     if st.button("Starta spelet", type="primary"):
         try:
-            if any(not p.model for p in players if p.provider != "human"):
-                raise ValueError("Ange exakt modell-ID för varje extern AI.")
             run = Run(
                 players,
                 store,

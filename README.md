@@ -10,10 +10,8 @@ Play with humans and configurable AI opponents, play as one family team, or run 
 - [Development instructions](AGENTS.md)
 - [Security and privacy](SECURITY.md)
 
-Built with Python, Streamlit and SQLite. Live players can use OpenAI or OpenRouter
-with an exact model ID compatible with JSON mode. The structured engine uses a
-local upper-confidence-bound strategy selector. TypeSafe JEV has a separate
-OpenRouter Decisions adapter fixed to `~typesafe/jev-latest`.
+Built with Python, Streamlit and SQLite. The game menu offers preset AI players
+for OpenAI, TypeSafe JEV via OpenRouter, and the offline random baseline.
 
 ## Development
 
@@ -25,21 +23,21 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open [the local game](http://127.0.0.1:8501). For a quick mixed demo, keep the default
-human and offline AI. Enter three synthetic statements as the human, mark the lie,
+Open [the local game](http://127.0.0.1:8501). For a quick mixed demo, keep one
+human and choose **Offline** for the AI. Enter three synthetic statements as the human, mark the lie,
 handoff the screen, let the AI vote and inspect the reveal. For a benchmark demo,
-select **AI Arena**, keep two offline players and select **Kör Arena**. The baseline
-makes a seeded random choice. Offline structured players exercise strategy
-selection with simulated guesses. They do not measure language model performance.
+select **AI Arena**, choose **Offline** for both players and select **Kör Arena**.
+The baseline makes a seeded random choice.
 
 For live play, copy `.env.example` to `.env` only if no local file already exists,
-and set the chosen provider key. Set the exact supported model ID in the game menu.
+and set the chosen provider key. In the game menu, selecting **OpenAI** automatically
+uses `gpt-4.1-mini` in direct mode and selecting **JEV** uses
+`~typesafe/jev-latest` through OpenRouter's Decisions API.
 Guessers receive the three statements, pseudonymous participant IDs, and optional
 limited memory from revealed, curated rounds. A model can reject JSON mode or
 reasoning effort. The app reports that failure explicitly.
 
-Select **JEV via OpenRouter** for the fixed Decisions model, or use **JEV mot
-OpenAI · 4 omgångar** to load the ready-to-play Arena duel. Both models select
+Use **JEV mot OpenAI · 4 omgångar** to load the ready-to-play Arena duel. Both models select
 verified fact packs and vote on the other player's claims, alternating roles.
 The preset uses no previous game memory and caps the match at eight API calls.
 The alias follows TypeSafe's latest release; the returned model ID is recorded.
